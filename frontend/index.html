@@ -1,0 +1,130 @@
+  <!DOCTYPE html>
+<html>
+<head>
+  <title>Student Management</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🎓 Student Management System</h1>
+
+   <h3>Add Student</h3>
+
+  <input id="id" placeholder="Enter ID"><br>
+  <input id="name" placeholder="Enter Name"><br>
+  <input id="email" placeholder="Enter Email"><br>
+  <input id="course" placeholder="Enter Course"><br>
+  <input id="phone" placeholder="Enter Phone"><br>
+
+  <button onclick="addStudent()">Add Student</button>
+
+  <h3>Student List</h3>
+  <ul id="list"></ul>
+
+</div>
+<button onclick="logout()">Logout</button>
+<script>
+
+// 🔐 Login check
+if (localStorage.getItem("loggedIn") !== "true") {
+  window.location.href = "login.html";
+}
+
+// 🔓 Logout
+function logout() {
+  localStorage.removeItem("loggedIn");
+  window.location.href = "login.html";
+}
+
+// ➕ Add Student
+async function addStudent() {
+  const id = document.getElementById("id").value;
+  const name = document.getElementById("name").value;
+  const email = document.getElementById("email").value;
+  const course = document.getElementById("course").value;
+  const phone = document.getElementById("phone").value;
+
+  if (!id || !name || !email || !course || !phone) {
+    alert("Please fill all fields");
+    return;
+  }
+
+  await fetch("http://localhost:5000/add", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ id, name, email, course, phone })
+  });
+
+  // Clear inputs
+  document.getElementById("id").value = "";
+  document.getElementById("name").value = "";
+  document.getElementById("email").value = "";
+  document.getElementById("course").value = "";
+  document.getElementById("phone").value = "";
+
+  loadStudents();
+}
+
+// 📥 Load Students
+async function loadStudents() {
+  const res = await fetch("http://localhost:5000/students");
+  const data = await res.json();
+
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  data.forEach(s => {
+    list.innerHTML += `
+      <li>
+        ${s.name} <br>
+        📧 ${s.email} <br>
+        📚 ${s.course} <br>
+        📱 ${s.phone}
+        <div>
+          <button onclick="editStudent('${s.id}', '${s.name}')">✏️</button>
+          <button onclick="deleteStudent('${s.id}')">❌</button>
+        </div>
+      </li>
+    `;
+  });
+}
+
+// ✏️ Edit Student
+function editStudent(id, oldName) {
+  const newName = prompt("Enter new name:", oldName);
+
+  if (newName) {
+    updateStudent(id, newName);
+  }
+}
+
+// 🔄 Update Student
+async function updateStudent(id, name) {
+  await fetch(`http://localhost:5000/update/${id}`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ name })
+  });
+
+  loadStudents();
+}
+
+// ❌ Delete Student
+async function deleteStudent(id) {
+  await fetch(`http://localhost:5000/delete/${id}`, {
+    method: "DELETE"
+  });
+
+  loadStudents();
+}
+
+// Initial load
+loadStudents();
+
+</script>
+
+</body>
+</html>
